@@ -1,0 +1,130 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Pixl.js</string>
+
+    <string name="conn_connect">Connect</string>
+    <string name="conn_disconnect">Disconnect</string>
+    <string name="conn_connecting">Connecting…</string>
+    <string name="conn_success">Connected to Pixl.js!</string>
+    <string name="conn_disconnected">Pixl.js disconnected!</string>
+    <string name="conn_failed">Pixl.js connection failed!</string>
+
+    <string name="status_connected">Connected, Ver: </string>
+    <string name="status_loading">Loading…</string>
+    <string name="status_uploading">Uploading… %1$d%%</string>
+    <string name="status_no_data">No data</string>
+    <string name="status_connect_first">Please connect Pixl.js device first</string>
+    <string name="status_click_connect">Click "Connect" button to start</string>
+
+    <string name="menu_up">Go Up</string>
+    <string name="menu_refresh">Refresh</string>
+    <string name="menu_newfolder">New Folder</string>
+    <string name="menu_upload">Upload</string>
+    <string name="menu_delete">Delete</string>
+
+    <string name="action_share">Share File</string>
+    <string name="action_rename">Rename…</string>
+    <string name="action_properties">Properties…</string>
+    <string name="action_delete">Delete…</string>
+    <string name="action_format">Format…</string>
+
+    <string name="btn_ok">OK</string>
+    <string name="btn_cancel">Cancel</string>
+
+    <string name="newfolder_title">New Folder</string>
+    <string name="newfolder_msg">Enter folder name</string>
+    <string name="newfolder_hint">Folder name</string>
+    <string name="newfolder_err">Create folder failed</string>
+    <string name="newfolder_empty">Please enter folder name</string>
+
+    <string name="rename_title">Rename</string>
+    <string name="rename_msg">Enter new name</string>
+    <string name="rename_hint">New file name</string>
+    <string name="rename_err">Rename failed</string>
+
+    <string name="meta_title">Properties</string>
+    <string name="meta_remark">Notes</string>
+    <string name="meta_enter_msg">Enter notes</string>
+    <string name="meta_attrib">Attributes</string>
+    <string name="meta_hide">Hide</string>
+    <string name="meta_readonly">Read Only</string>
+    <string name="meta_err_update">Update failed</string>
+
+    <string name="upload_title">Upload</string>
+    <string name="upload_err">Upload failed</string>
+    <string name="upload_reading_err">Read file failed</string>
+    <string name="upload_success">Upload success</string>
+
+    <string name="download_loading">Downloading…</string>
+    <string name="download_empty">File is empty</string>
+    <string name="download_err">Read file failed</string>
+    <string name="download_save_err">Save file failed</string>
+    <string name="download_success">File saved</string>
+
+    <string name="del_title">Delete</string>
+    <string name="del_msg">Delete </string>
+    <string name="del_msg_end"> ?</string>
+    <string name="del_err">Delete failed</string>
+    <string name="del_ok">Deleted successfully</string>
+
+    <string name="format_title">Format</string>
+    <string name="format_msg1">Format </string>
+    <string name="format_msg2"> ?</string>
+    <string name="format_msg3">Format will delete all data!</string>
+    <string name="format_msg4">May take about 10 seconds.</string>
+    <string name="format_ok">Format complete</string>
+    <string name="format_err">Format failed!</string>
+
+    <string name="drive_unavailable">(Drive unavailable [Error: </string>
+    <string name="drive_unavailable_end">])</string>
+
+    <string name="scan_title">Scan Bluetooth Devices</string>
+    <string name="scan_scanning">Scanning bluetooth…</string>
+    <string name="scan_no_device">No device found</string>
+    <string name="scan_rescan">Rescan</string>
+    <string name="scan_rssi">Signal: %d dBm</string>
+    <string name="scan_err">Scan failed: </string>
+    <string name="scan_no_found">No Bluetooth device found</string>
+
+    <string name="oldfirm_title">Update Required</string>
+    <string name="oldfirm_msg">Firmware version too old, please update.</string>
+
+    <string name="settings_title">Settings</string>
+    <string name="settings_language">Language</string>
+    <string name="settings_about">About</string>
+    <string name="settings_help">Help</string>
+    <string name="settings_lang_zhcn">简体中文</string>
+    <string name="settings_lang_zhtw">繁體中文</string>
+    <string name="settings_lang_en">English</string>
+    <string name="settings_lang_ok">Language changed!</string>
+    <string name="settings_about_content">
+      Pixl.js Device File Manager  Version: %s
+    \nBased on https://pixl.amiibo.xyz Web Bluetooth API port, software is completely free
+    \nIf you have any questions, please contact me
+    \n - QQ: 405901422
+    \n - WeChat: jk_liu</string>
+    <string name="settings_help_content">
+      1. Make sure Pixl.js device is powered on
+    \n2. Return to homepage and click "Connect" button to scan devices
+    \n3. You can manage files after connection
+    \n4. Support upload/download/delete/rename
+    \n5. Support editing file metadata
+    \nNote: Mobile phone needs to support BLE Bluetooth</string>
+
+    <string name="saved_device_title">Saved Device</string>
+    <string name="saved_device_connect_hint">Tap to connect to last used device</string>
+        <string name="saved_device_tap_connect">▲ Tap device to connect</string>
+    <string name="saved_device_forget">Forget Device</string>
+    <string name="saved_device_connecting">Connecting to saved device…</string>
+    <string name="saved_device_connect_failed">Failed to connect saved device, please rescan</string>
+    <string name="scan_rescan_new">Rescan Devices</string>
+
+    <string name="only_file">Can only operate on regular files</string>
+    <string name="select_file">Select File</string>
+    <string name="save_file">Save File</string>
+    <string name="error_permission_denied">Permission denied, some features may not work</string>
+    <string name="error_location_disabled">Please enable location service (required for BLE scan)</string>
+    <string name="error_get_version">Failed to get version: %1$s</string>
+    <string name="error_share_failed">Share failed: %1$s</string>
+    <string name="btn_delete_count">🗑 Delete(%1$d)</string>
+</resources>

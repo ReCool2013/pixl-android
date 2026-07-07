@@ -1,0 +1,149 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Pixl.js</string>
+
+    <!-- 连接 -->
+    <string name="conn_connect">连接</string>
+    <string name="conn_disconnect">断开</string>
+    <string name="conn_connecting">连接中…</string>
+    <string name="conn_success">已成功连接到 Pixl.js!</string>
+    <string name="conn_disconnected">Pixl.js 已经断开连接!</string>
+    <string name="conn_failed">Pixl.js 连接失败!</string>
+
+    <!-- 状态 -->
+    <string name="status_connected">已连接，版本：</string>
+    <string name="status_loading">加载中…</string>
+    <string name="status_uploading">上传中… %1$d%%</string>
+    <string name="status_no_data">暂无数据</string>
+    <string name="status_connect_first">请先连接 Pixl.js 设备</string>
+    <string name="status_click_connect">点击上方"连接"按钮开始</string>
+
+    <!-- 菜单 -->
+    <string name="menu_up">上级目录</string>
+    <string name="menu_refresh">刷新</string>
+    <string name="menu_newfolder">新建文件夹</string>
+    <string name="menu_upload">上传</string>
+    <string name="menu_delete">删除</string>
+
+    <!-- 操作菜单 -->
+    <string name="action_share">分享文件</string>
+    <string name="action_rename">重命名…</string>
+    <string name="action_properties">元信息…</string>
+    <string name="action_delete">删除…</string>
+    <string name="action_format">格式化…</string>
+
+    <!-- 按钮 -->
+    <string name="btn_ok">确 定</string>
+    <string name="btn_cancel">取消</string>
+
+    <!-- 新建文件夹 -->
+    <string name="newfolder_title">新建文件夹</string>
+    <string name="newfolder_msg">请输入文件夹名</string>
+    <string name="newfolder_hint">文件夹名</string>
+    <string name="newfolder_err">创建文件夹失败</string>
+    <string name="newfolder_empty">请输入文件夹名</string>
+
+    <!-- 重命名 -->
+    <string name="rename_title">重命名</string>
+    <string name="rename_msg">请输入新的文件名</string>
+    <string name="rename_hint">新文件名</string>
+    <string name="rename_err">重命名失败</string>
+
+    <!-- 元信息 -->
+    <string name="meta_title">特性</string>
+    <string name="meta_remark">备注</string>
+    <string name="meta_enter_msg">请输入备注</string>
+    <string name="meta_attrib">属性</string>
+    <string name="meta_hide">隐藏</string>
+    <string name="meta_readonly">只读</string>
+    <string name="meta_err_update">更新备注失败</string>
+
+    <!-- 上传 -->
+    <string name="upload_title">上传</string>
+    <string name="upload_err">上传失败</string>
+    <string name="upload_reading_err">读取文件失败</string>
+    <string name="upload_success">上传成功</string>
+
+    <!-- 下载 -->
+    <string name="download_loading">下载中…</string>
+    <string name="download_empty">文件为空</string>
+    <string name="download_err">读取文件失败</string>
+    <string name="download_save_err">保存文件失败</string>
+    <string name="download_success">文件已保存</string>
+
+    <!-- 删除 -->
+    <string name="del_title">删除</string>
+    <string name="del_msg">是否删除 </string>
+    <string name="del_msg_end"> ?</string>
+    <string name="del_err">删除失败</string>
+    <string name="del_ok">删除成功</string>
+
+    <!-- 格式化 -->
+    <string name="format_title">格式化</string>
+    <string name="format_msg1">是否格式化 </string>
+    <string name="format_msg2"> ?</string>
+    <string name="format_msg3">格式化会删除所有数据！</string>
+    <string name="format_msg4">格式化可能需要10秒钟左右，请耐心等待。</string>
+    <string name="format_ok">格式化完成</string>
+    <string name="format_err">格式化失败!</string>
+
+    <!-- 磁盘 -->
+    <string name="drive_unavailable">(磁盘不可用[错误代码: </string>
+    <string name="drive_unavailable_end">])</string>
+
+    <!-- 蓝牙扫描 -->
+    <string name="scan_title">搜索蓝牙设备</string>
+    <string name="scan_scanning">正在扫描蓝牙设备…</string>
+    <string name="scan_no_device">未发现蓝牙设备</string>
+    <string name="scan_rescan">重新扫描</string>
+    <string name="scan_rssi">信号: %d dBm</string>
+    <string name="scan_err">蓝牙扫描失败: </string>
+    <string name="scan_no_found">未找到蓝牙设备</string>
+
+    <!-- 旧固件 -->
+    <string name="oldfirm_title">升级提示</string>
+    <string name="oldfirm_msg">您设备的固件版本过低，请更新最新版本固件再使用上传功能</string>
+
+    <!-- 设置 -->
+    <string name="settings_title">设置</string>
+    <string name="settings_language">语言</string>
+    <string name="settings_about">关于</string>
+    <string name="settings_help">使用说明</string>
+    <string name="settings_lang_zhcn">简体中文</string>
+    <string name="settings_lang_zhtw">繁體中文</string>
+    <string name="settings_lang_en">English</string>
+    <string name="settings_lang_ok">语言切换成功！</string>
+    <string name="settings_about_content">
+      Pixl.js 设备文件管理  版本: %s
+    \n基于 https://pixl.amiibo.xyz 的 Web Bluetooth API 移植,软件完全免费
+    \n
+    \n如有问题可反馈我
+    \n - QQ: 405901422 
+    \n - 微信: jk_liu</string>
+    <string name="settings_help_content">
+      1. 确保 Pixl.js 设备已开机
+    \n2. 返回首页点击"连接"按钮搜索设备
+    \n3. 连接成功后即可管理文件
+    \n4. 支持上传/下载/删除/重命名
+    \n5. 支持编辑文件元信息
+    \n注意：需要手机支持 BLE 蓝牙</string>
+
+    <!-- 已保存设备 -->
+    <string name="saved_device_title">已保存设备</string>
+    <string name="saved_device_connect_hint">点击直接连接上次使用的设备</string>
+    <string name="saved_device_tap_connect">▲ 点击设备直接连接</string>
+    <string name="saved_device_forget">忘记设备</string>
+    <string name="saved_device_connecting">正在连接已保存设备…</string>
+    <string name="saved_device_connect_failed">连接已保存设备失败，请重新搜索</string>
+    <string name="scan_rescan_new">重新搜索设备</string>
+
+    <!-- 通用 -->
+    <string name="only_file">只能操作普通文件</string>
+    <string name="select_file">选择文件</string>
+    <string name="save_file">保存文件</string>
+    <string name="error_permission_denied">权限被拒绝，部分功能可能无法使用</string>
+    <string name="error_location_disabled">请开启位置服务（BLE扫描需要）</string>
+    <string name="error_get_version">获取版本失败: %1$s</string>
+    <string name="error_share_failed">分享失败: %1$s</string>
+    <string name="btn_delete_count">🗑 删除(%1$d)</string>
+</resources>

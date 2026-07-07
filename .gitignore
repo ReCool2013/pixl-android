@@ -1,0 +1,43 @@
+# Android SDK
+.android-sdk/
+
+# Gradle
+.gradle/
+.gradle-home/
+build/
+app/build/
+app/generated/
+app/intermediates/
+app/kotlin/
+app/outputs/
+app/snapshot/
+
+# Local JDK
+.jdk17/
+
+# Environment dependent software
+environment_dependent_software/
+
+# IDE
+.idea/
+*.iml
+
+# Local config
+local.properties
+
+# Build log
+build_output.txt
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Captures
+captures/
+
+# Signed APK
+*.apk
+*.ap_
+
+# Log
+*.log

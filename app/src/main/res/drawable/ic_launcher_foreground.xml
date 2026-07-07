@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- "P" letter for Pixl.js -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M42,32 L42,76 L48,76 L48,58 L58,58 C65,58 70,53 70,45 C70,37 65,32 58,32 Z M48,38 L57,38 C61,38 64,41 64,45 C64,49 61,52 57,52 L48,52 Z" />
+</vector>
