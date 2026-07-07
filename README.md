@@ -76,6 +76,11 @@ cd pixl-android
 4. 连接成功后即可浏览和管理设备文件
 5. 支持上传 / 下载 / 删除 / 重命名 / 格式化 / 编辑元信息
 
+## 截图
+<img width="419" height="875" alt="image" src="https://github.com/user-attachments/assets/09b1812e-7581-4868-b1c8-ff2991af68af" />
+<img width="419" height="875" alt="image" src="https://github.com/user-attachments/assets/f296665f-79c2-4afd-8d2c-d0252cad9ee0" />
+
+
 ## 权限说明
 
 | 权限 | 用途 | 适用版本 |
