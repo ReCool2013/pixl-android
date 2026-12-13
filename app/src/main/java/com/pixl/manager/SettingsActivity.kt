@@ -71,9 +71,9 @@ class SettingsActivity : AppCompatActivity() {
 
         // 关于信息
         val versionName = try {
-            packageManager.getPackageInfo(packageName, 0).versionName ?: "1.0.0"
+            packageManager.getPackageInfo(packageName, 0).versionName ?: "1.01"
         } catch (e: Exception) {
-            "1.0.0"
+            "1.01"
         }
         aboutText.text = getString(R.string.settings_about_content, versionName)
 

@@ -63,6 +63,27 @@
     <string name="upload_err">上傳失敗</string>
     <string name="upload_reading_err">讀取檔案失敗</string>
     <string name="upload_success">上傳成功</string>
+    <string name="upload_choose_files">📄 選擇檔案（可多選）</string>
+    <string name="upload_choose_folder">📁 選擇資料夾</string>
+    <string name="upload_scanning">正在掃描資料夾…</string>
+    <string name="upload_scan_err">無法讀取所選資料夾</string>
+    <string name="upload_folder_empty">所選資料夾中沒有檔案</string>
+    <string name="upload_no_files">沒有可上傳的檔案</string>
+    <string name="upload_busy">目前正在上傳，請等待完成</string>
+    <string name="upload_confirm_title">確認上傳</string>
+    <string name="upload_confirm_msg">將上傳 %1$d 個檔案（%2$s），需建立 %3$d 個資料夾。\n藍牙傳輸較慢，是否繼續？</string>
+    <string name="upload_confirm_skip">其中 %1$d 個檔案因路徑過長將被略過。</string>
+    <string name="upload_start">開始上傳</string>
+    <string name="upload_preparing">正在建立資料夾…</string>
+    <string name="upload_preparing_title">正在建立資料夾（共 %1$d 個）</string>
+    <string name="upload_progress_title">正在上傳 %1$d/%2$d</string>
+    <string name="upload_file_progress">%1$s — %2$d%%</string>
+    <string name="status_uploading_batch">上傳中 %1$d/%2$d — %3$d%%</string>
+    <string name="upload_cancelling">正在取消，等待目前檔案結束…</string>
+    <string name="upload_cancelled">已取消上傳：成功 %1$d 個，失敗 %2$d 個</string>
+    <string name="upload_done">上傳完成：成功 %1$d 個，失敗 %2$d 個</string>
+    <string name="upload_done_skipped">上傳完成：成功 %1$d 個，失敗 %2$d 個，略過 %3$d 個（路徑過長）</string>
+    <string name="btn_cancel_upload">取消上傳</string>
 
     <!-- 下載 -->
     <string name="download_loading">下載中…</string>
@@ -123,7 +144,7 @@
       1. 確保 Pixl.js 裝置已開機
     \n2. 返回首頁點擊「連接」按鈕搜尋裝置
     \n3. 連接後即可管理檔案
-    \n4. 支援上傳/下載/刪除/重新命名
+    \n4. 支援上傳/下載/刪除/重新命名（可全選批次刪除），上傳可多選檔案或整個資料夾
     \n5. 支援編輯檔案元資訊
     \n注意：需要手機支援 BLE 藍牙</string>
 
@@ -145,4 +166,6 @@
     <string name="error_get_version">取得版本失敗: %1$s</string>
     <string name="error_share_failed">分享失敗: %1$s</string>
     <string name="btn_delete_count">🗑 刪除(%1$d)</string>
+    <string name="btn_select_all">全選</string>
+    <string name="btn_deselect_all">取消全選</string>
 </resources>

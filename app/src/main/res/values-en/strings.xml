@@ -54,6 +54,27 @@
     <string name="upload_err">Upload failed</string>
     <string name="upload_reading_err">Read file failed</string>
     <string name="upload_success">Upload success</string>
+    <string name="upload_choose_files">📄 Choose files (multiple)</string>
+    <string name="upload_choose_folder">📁 Choose folder</string>
+    <string name="upload_scanning">Scanning folder…</string>
+    <string name="upload_scan_err">Cannot read the selected folder</string>
+    <string name="upload_folder_empty">No files in the selected folder</string>
+    <string name="upload_no_files">No file to upload</string>
+    <string name="upload_busy">An upload is already running, please wait</string>
+    <string name="upload_confirm_title">Confirm Upload</string>
+    <string name="upload_confirm_msg">Upload %1$d files (%2$s) and create %3$d folders.\nBluetooth transfer is slow, continue?</string>
+    <string name="upload_confirm_skip">%1$d files will be skipped because their path is too long.</string>
+    <string name="upload_start">Start Upload</string>
+    <string name="upload_preparing">Creating folders…</string>
+    <string name="upload_preparing_title">Creating folders (%1$d)</string>
+    <string name="upload_progress_title">Uploading %1$d/%2$d</string>
+    <string name="upload_file_progress">%1$s — %2$d%%</string>
+    <string name="status_uploading_batch">Uploading %1$d/%2$d — %3$d%%</string>
+    <string name="upload_cancelling">Cancelling, waiting for current file…</string>
+    <string name="upload_cancelled">Upload cancelled: %1$d succeeded, %2$d failed</string>
+    <string name="upload_done">Upload finished: %1$d succeeded, %2$d failed</string>
+    <string name="upload_done_skipped">Upload finished: %1$d succeeded, %2$d failed, %3$d skipped (path too long)</string>
+    <string name="btn_cancel_upload">Cancel Upload</string>
 
     <string name="download_loading">Downloading…</string>
     <string name="download_empty">File is empty</string>
@@ -107,7 +128,7 @@
       1. Make sure Pixl.js device is powered on
     \n2. Return to homepage and click "Connect" button to scan devices
     \n3. You can manage files after connection
-    \n4. Support upload/download/delete/rename
+    \n4. Support upload/download/delete/rename (select all for batch delete), upload supports multiple files or a whole folder
     \n5. Support editing file metadata
     \nNote: Mobile phone needs to support BLE Bluetooth</string>
 
@@ -127,4 +148,6 @@
     <string name="error_get_version">Failed to get version: %1$s</string>
     <string name="error_share_failed">Share failed: %1$s</string>
     <string name="btn_delete_count">🗑 Delete(%1$d)</string>
+    <string name="btn_select_all">Select all</string>
+    <string name="btn_deselect_all">Deselect all</string>
 </resources>

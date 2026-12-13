@@ -137,16 +137,38 @@
             android:visibility="gone" />
     </LinearLayout>
 
-    <!-- 路径栏 -->
-    <TextView
-        android:id="@+id/pathBar"
+    <!-- 路径栏 + 全选 -->
+    <LinearLayout
+        android:id="@+id/pathRow"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:background="@color/bg_white"
-        android:padding="8dp"
-        android:textSize="13sp"
-        android:textColor="@color/text_secondary"
-        android:visibility="gone" />
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:visibility="gone">
+
+        <TextView
+            android:id="@+id/pathBar"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:padding="8dp"
+            android:textSize="13sp"
+            android:textColor="@color/text_secondary"
+            android:maxLines="1"
+            android:ellipsize="start" />
+
+        <TextView
+            android:id="@+id/btnSelectAll"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:padding="8dp"
+            android:text="@string/btn_select_all"
+            android:textSize="12sp"
+            android:textColor="@color/color_primary"
+            android:background="?attr/selectableItemBackground"
+            android:visibility="gone" />
+    </LinearLayout>
 
     <!-- 加载指示 -->
     <ProgressBar

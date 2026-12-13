@@ -6,11 +6,13 @@ import android.content.Context
 import android.content.Intent
 import android.content.SharedPreferences
 import android.content.pm.PackageManager
+import android.graphics.Typeface
 import android.location.LocationManager
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.provider.Settings
+import android.text.TextUtils
 import android.util.Log
 import android.view.View
 import android.widget.*
@@ -26,13 +28,15 @@ import com.pixl.manager.ble.ScanDevice
 import com.pixl.manager.model.*
 import com.pixl.manager.ui.DeviceAdapter
 import com.pixl.manager.ui.FileAdapter
+import com.pixl.manager.util.DocumentTreeScanner
 import com.pixl.manager.util.EventBus
 import com.pixl.manager.util.EventBusSingleton
+import com.pixl.manager.util.UploadPlanner
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
-import java.io.ByteArrayOutputStream
-import java.io.InputStream
+import kotlin.coroutines.resume
 
 class MainActivity : AppCompatActivity() {
 
@@ -47,16 +51,20 @@ class MainActivity : AppCompatActivity() {
     private var connectedListener: EventBus.Listener? = null
     private var disconnectedListener: EventBus.Listener? = null
 
-    // Activity Result API 替代已废弃的 startActivityForResult
-    private val uploadLauncher = registerForActivityResult(
-        ActivityResultContracts.StartActivityForResult()
-    ) { result ->
-        if (result.resultCode == RESULT_OK && result.data != null) {
-            result.data?.data?.let { uri ->
-                val fileName = getFileNameFromUri(uri) ?: "unknown"
-                uploadFile(uri, fileName)
-            }
-        }
+    // 多选文件上传（系统文件选择器）
+    private val uploadFilesLauncher = registerForActivityResult(
+        ActivityResultContracts.OpenMultipleDocuments()
+    ) { uris ->
+        if (uris.isNullOrEmpty()) return@registerForActivityResult
+        prepareUploadFromUris(uris)
+    }
+
+    // 整文件夹上传（系统文件夹选择器，SAF）
+    private val uploadFolderLauncher = registerForActivityResult(
+        ActivityResultContracts.OpenDocumentTree()
+    ) { treeUri ->
+        if (treeUri == null) return@registerForActivityResult
+        prepareUploadFromTree(treeUri)
     }
 
     private val saveLauncher = registerForActivityResult(
@@ -88,7 +96,9 @@ class MainActivity : AppCompatActivity() {
     private lateinit var btnNewFolder: TextView
     private lateinit var btnUpload: TextView
     private lateinit var btnDelete: TextView
+    private lateinit var pathRow: View
     private lateinit var pathBar: TextView
+    private lateinit var btnSelectAll: TextView
     private lateinit var loadingBar: ProgressBar
     private lateinit var fileList: RecyclerView
     private lateinit var emptyState: View
@@ -103,6 +113,14 @@ class MainActivity : AppCompatActivity() {
     private var pendingDownloadData: ByteArray? = null
     private var pendingDownloadName: String = ""
     private var connectingDevice: ScanDevice? = null
+
+    // 批量上传状态
+    private var uploadDialog: AlertDialog? = null
+    private var uploadTitleView: TextView? = null
+    private var uploadDetailView: TextView? = null
+    private var uploadProgressBar: ProgressBar? = null
+    private var uploadCancelled = false
+    private var uploading = false
 
     // 已保存设备 SharedPreferences
     private val prefs: SharedPreferences by lazy {
@@ -146,6 +164,13 @@ class MainActivity : AppCompatActivity() {
 
     override fun onDestroy() {
         super.onDestroy()
+        // 上传对话框属于本 Activity，销毁时必须关闭
+        uploadCancelled = true
+        uploadDialog?.dismiss()
+        uploadDialog = null
+        uploadTitleView = null
+        uploadDetailView = null
+        uploadProgressBar = null
         // 移除 EventBus 监听器，防止内存泄漏
         connectedListener?.let { EventBusSingleton.shared().removeListener(it) }
         connectedListener = null
@@ -186,7 +211,9 @@ class MainActivity : AppCompatActivity() {
         btnNewFolder = findViewById(R.id.btnNewFolder)
         btnUpload = findViewById(R.id.btnUpload)
         btnDelete = findViewById(R.id.btnDelete)
+        pathRow = findViewById(R.id.pathRow)
         pathBar = findViewById(R.id.pathBar)
+        btnSelectAll = findViewById(R.id.btnSelectAll)
         loadingBar = findViewById(R.id.loadingBar)
         fileList = findViewById(R.id.fileList)
         emptyState = findViewById(R.id.emptyState)
@@ -200,6 +227,7 @@ class MainActivity : AppCompatActivity() {
         btnNewFolder.setOnClickListener { onNewFolderClick() }
         btnUpload.setOnClickListener { onUploadClick() }
         btnDelete.setOnClickListener { onDeleteClick() }
+        btnSelectAll.setOnClickListener { onSelectAllClick() }
     }
 
     private fun initBLE() {
@@ -219,7 +247,7 @@ class MainActivity : AppCompatActivity() {
         fileAdapter = FileAdapter(
             onItemClick = { file, action -> onFileItemClick(file, action) },
             onItemLongClick = { file, pos -> onFileItemLongClick(file, pos) },
-            onSelectionChanged = { count -> updateDeleteButton(count) }
+            onSelectionChanged = { count -> updateSelectionUi(count) }
         )
         fileList.layoutManager = LinearLayoutManager(this)
         fileList.adapter = fileAdapter
@@ -510,12 +538,17 @@ class MainActivity : AppCompatActivity() {
     private fun onBleDisconnected() {
         connected = false
         currentDir = ""
+        // 断线后停止批量上传，避免对话框一直等待
+        uploadCancelled = true
+        uploadDialog?.dismiss()
+        uploadDialog = null
+        uploading = false
         runOnUiThread {
             Toast.makeText(this, R.string.conn_disconnected, Toast.LENGTH_SHORT).show()
             updateConnectionUI()
             fileAdapter.submitList(emptyList())
             toolbar.visibility = View.GONE
-            pathBar.visibility = View.GONE
+            pathRow.visibility = View.GONE
             emptyState.visibility = View.VISIBLE
             fileList.visibility = View.GONE
         }
@@ -534,7 +567,7 @@ class MainActivity : AppCompatActivity() {
             bleAddrText.visibility = View.GONE
             btnConnect.text = getString(R.string.conn_connect)
             toolbar.visibility = View.GONE
-            pathBar.visibility = View.GONE
+            pathRow.visibility = View.GONE
             emptyState.visibility = View.VISIBLE
             fileList.visibility = View.GONE
         }
@@ -587,7 +620,7 @@ class MainActivity : AppCompatActivity() {
 
     private fun updateToolbar() {
         toolbar.visibility = View.VISIBLE
-        pathBar.visibility = View.VISIBLE
+        pathRow.visibility = View.VISIBLE
         pathBar.text = if (currentDir.isEmpty()) "" else currentDir
 
         if (currentDir.isEmpty()) {
@@ -596,23 +629,54 @@ class MainActivity : AppCompatActivity() {
             btnNewFolder.visibility = View.GONE
             btnUpload.visibility = View.GONE
             btnDelete.visibility = View.GONE
+            btnSelectAll.visibility = View.GONE
         } else {
             // 文件夹模式
             btnUp.visibility = View.VISIBLE
             btnNewFolder.visibility = View.VISIBLE
             btnUpload.visibility = View.VISIBLE
-            updateDeleteButton(fileAdapter.getSelectedCount())
+            updateSelectionUi(fileAdapter.getSelectedCount())
         }
     }
 
-    private fun updateDeleteButton(count: Int) {
+    /** 同步「全选 / 取消全选」和「删除(N)」按钮的文案与可见性 */
+    private fun updateSelectionUi(count: Int) {
         if (currentDir.isEmpty()) {
             btnDelete.visibility = View.GONE
-        } else if (count > 0) {
+            btnSelectAll.visibility = View.GONE
+            return
+        }
+
+        val selectable = fileAdapter.getSelectableCount()
+        if (selectable <= 0) {
+            // 空目录下没有可选内容
+            btnDelete.visibility = View.GONE
+            btnSelectAll.visibility = View.GONE
+            return
+        }
+
+        btnSelectAll.visibility = View.VISIBLE
+        btnSelectAll.text = getString(
+            if (count >= selectable) R.string.btn_deselect_all else R.string.btn_select_all
+        )
+
+        if (count > 0) {
             btnDelete.visibility = View.VISIBLE
             btnDelete.text = getString(R.string.btn_delete_count, count)
         } else {
             btnDelete.visibility = View.GONE
+        }
+    }
+
+    /** 一键全选 / 取消全选 */
+    private fun onSelectAllClick() {
+        if (currentDir.isEmpty()) return
+        val selectable = fileAdapter.getSelectableCount()
+        if (selectable == 0) return
+        if (fileAdapter.getSelectedCount() >= selectable) {
+            fileAdapter.clearSelection()
+        } else {
+            fileAdapter.selectAll()
         }
     }
 
@@ -717,11 +781,21 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun onUploadClick() {
-        val intent = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
-            addCategory(Intent.CATEGORY_OPENABLE)
-            type = "*/*"
-        }
-        uploadLauncher.launch(intent)
+        if (!connected || currentDir.isEmpty()) return
+        val options = arrayOf(
+            getString(R.string.upload_choose_files),
+            getString(R.string.upload_choose_folder)
+        )
+        AlertDialog.Builder(this)
+            .setTitle(R.string.upload_title)
+            .setItems(options) { _, which ->
+                when (which) {
+                    0 -> uploadFilesLauncher.launch(arrayOf("*/*"))
+                    1 -> uploadFolderLauncher.launch(null)
+                }
+            }
+            .setNegativeButton(R.string.btn_cancel, null)
+            .show()
     }
 
     private fun onDeleteClick() {
@@ -975,71 +1049,345 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    private fun uploadFile(uri: Uri, fileName: String) {
-        Log.i(TAG, "uploadFile: uri=$uri, fileName=$fileName, currentDir=$currentDir")
-        setLoading(true)
-        // 文件读取放到后台线程，避免阻塞主线程导致 ANR
+    // ============ 上传（多文件 / 文件夹） ============
+
+    /** 多选文件：先读取文件名与大小，再交给统一的确认/上传流程 */
+    private fun prepareUploadFromUris(uris: List<Uri>) {
+        if (!connected || currentDir.isEmpty()) return
+        val baseDir = currentDir
         lifecycleScope.launch {
-            val fileData = withContext(Dispatchers.IO) {
+            setLoading(true)
+            val sources = withContext(Dispatchers.IO) {
+                uris.mapNotNull { uri ->
+                    val name = getFileNameFromUri(uri) ?: return@mapNotNull null
+                    UploadPlanner.SourceFile(uri, emptyList(), name, getFileSizeFromUri(uri))
+                }
+            }
+            setLoading(false)
+            if (sources.isEmpty()) {
+                Toast.makeText(this@MainActivity, R.string.upload_no_files, Toast.LENGTH_SHORT).show()
+                return@launch
+            }
+            confirmAndStartUpload(baseDir, emptyList(), null, sources)
+        }
+    }
+
+    /** 文件夹上传：后台递归扫描目录结构，再交给统一的确认/上传流程 */
+    private fun prepareUploadFromTree(treeUri: Uri) {
+        if (!connected || currentDir.isEmpty()) return
+        val baseDir = currentDir
+        try {
+            contentResolver.takePersistableUriPermission(
+                treeUri, Intent.FLAG_GRANT_READ_URI_PERMISSION
+            )
+        } catch (e: Exception) {
+            // 部分文件管理器不支持持久化授权，本次上传仍然可用
+            Log.d(TAG, "无法持久化文件夹授权: ${e.message}")
+        }
+
+        lifecycleScope.launch {
+            setLoading(true)
+            statusText.text = getString(R.string.upload_scanning)
+            val scan = withContext(Dispatchers.IO) {
                 try {
-                    val inputStream: InputStream = contentResolver.openInputStream(uri)
-                        ?: return@withContext null
-                    val buffer = ByteArrayOutputStream()
-                    val tmp = ByteArray(8192)
-                    var read: Int
-                    while (inputStream.read(tmp).also { read = it } != -1) {
-                        buffer.write(tmp, 0, read)
-                    }
-                    inputStream.close()
-                    buffer.toByteArray()
+                    DocumentTreeScanner.scan(contentResolver, treeUri)
                 } catch (e: Exception) {
-                    Log.e(TAG, "读取文件失败", e)
+                    Log.e(TAG, "扫描文件夹失败", e)
                     null
                 }
             }
-
-            if (fileData == null) {
-                setLoading(false)
-                Toast.makeText(this@MainActivity, R.string.upload_reading_err, Toast.LENGTH_SHORT).show()
+            setLoading(false)
+            if (!connected) return@launch
+            updateConnectionUI()
+            if (scan == null) {
+                Toast.makeText(this@MainActivity, R.string.upload_scan_err, Toast.LENGTH_LONG).show()
                 return@launch
             }
-            if (fileData.isEmpty()) {
-                setLoading(false)
-                Toast.makeText(this@MainActivity, R.string.download_empty, Toast.LENGTH_SHORT).show()
+            if (scan.files.isEmpty()) {
+                Toast.makeText(this@MainActivity, R.string.upload_folder_empty, Toast.LENGTH_SHORT).show()
                 return@launch
             }
+            val sources = scan.files.map {
+                UploadPlanner.SourceFile(it.uri, it.relativeDirs, it.name, it.size)
+            }
+            confirmAndStartUpload(baseDir, scan.directories, scan.rootName, sources)
+        }
+    }
 
-            Log.i(TAG, "uploadFile: fileData.size=${fileData.size} bytes")
-            val path = protocol.appendSegment(currentDir, fileName)
+    /**
+     * 生成上传计划并确认。
+     * 单文件保持原来的“选完直接传”；多文件与文件夹先显示确认信息，
+     * 避免误选大量文件后长时间占用蓝牙。
+     */
+    private fun confirmAndStartUpload(
+        baseDir: String,
+        directories: List<List<String>>,
+        rootFolder: String?,
+        sources: List<UploadPlanner.SourceFile>
+    ) {
+        if (uploading) {
+            Toast.makeText(this, R.string.upload_busy, Toast.LENGTH_SHORT).show()
+            return
+        }
+        val plan = UploadPlanner.plan(baseDir, rootFolder, directories, sources)
+        plan.skipped.forEach { Log.w(TAG, "路径过长，已跳过: $it") }
+        if (plan.files.isEmpty()) {
+            Toast.makeText(this, R.string.upload_no_files, Toast.LENGTH_SHORT).show()
+            return
+        }
 
-            protocol.vfsHelperWriteFile(
-                path, fileData,
-                { written: Long, total: Long ->
-                    runOnUiThread {
-                        val pct = (written * 100 / total).toInt()
-                        statusText.text = getString(R.string.status_uploading, pct)
+        if (sources.size == 1 && rootFolder == null && plan.skipped.isEmpty()) {
+            runUpload(plan)
+            return
+        }
+
+        val totalSize = plan.files.sumOf { it.size }
+        val message = buildString {
+            append(
+                getString(
+                    R.string.upload_confirm_msg,
+                    plan.files.size,
+                    formatSize(totalSize),
+                    plan.folders.size
+                )
+            )
+            if (plan.skipped.isNotEmpty()) {
+                append('\n')
+                append(getString(R.string.upload_confirm_skip, plan.skipped.size))
+            }
+        }
+        AlertDialog.Builder(this)
+            .setTitle(R.string.upload_confirm_title)
+            .setMessage(message)
+            .setPositiveButton(R.string.upload_start) { _, _ -> runUpload(plan) }
+            .setNegativeButton(R.string.btn_cancel, null)
+            .show()
+    }
+
+    /** 顺序执行上传：先建目录，再逐个文件传输，可随时取消 */
+    private fun runUpload(plan: UploadPlanner.Plan) {
+        if (uploading) return
+        uploading = true
+        uploadCancelled = false
+
+        val dialog = createUploadDialog()
+        uploadDialog = dialog
+        dialog.show()
+
+        lifecycleScope.launch {
+            var success = 0
+            var failed = 0
+            var cancelled = false
+            try {
+                // 1. 按层级创建目录（父目录先建）
+                if (plan.folders.isNotEmpty()) {
+                    updateUploadUi(0, plan.files.size, getString(R.string.upload_preparing), 0)
+                    uploadTitleView?.let {
+                        it.text = getString(R.string.upload_preparing_title, plan.folders.size)
                     }
-                },
-                {
-                    runOnUiThread {
-                        setLoading(false)
-                        Toast.makeText(this@MainActivity,
-                            getString(R.string.upload_success), Toast.LENGTH_SHORT).show()
+                    for (folder in plan.folders) {
+                        if (uploadCancelled) {
+                            cancelled = true
+                            break
+                        }
+                        runCatching { createFolderSuspend(folder) }
+                            .onFailure { Log.w(TAG, "创建目录失败: $folder", it) }
+                    }
+                }
+
+                // 2. 逐个文件上传（BLE 带宽有限，必须串行）
+                val total = plan.files.size
+                if (!cancelled) {
+                    for (index in plan.files.indices) {
+                        if (uploadCancelled) {
+                            cancelled = true
+                            break
+                        }
+                        val file = plan.files[index]
+                        updateUploadUi(
+                            index, total,
+                            getString(R.string.upload_file_progress, file.displayName, 0),
+                            index * 100 / total
+                        )
+
+                        val data = withContext(Dispatchers.IO) { readUriBytes(file.uri) }
+                        if (data == null) {
+                            failed++
+                            Log.w(TAG, "读取失败，跳过: ${file.devicePath}")
+                            continue
+                        }
+
+                        val ok = runCatching {
+                            writeFileSuspend(file.devicePath, data) { percent ->
+                                val overall =
+                                    ((index + percent / 100f) / total * 100).toInt().coerceIn(0, 100)
+                                updateUploadUi(
+                                    index, total,
+                                    getString(R.string.upload_file_progress, file.displayName, percent),
+                                    overall
+                                )
+                                statusText.text =
+                                    getString(R.string.status_uploading_batch, index + 1, total, percent)
+                            }
+                        }.getOrDefault(false)
+
+                        if (ok) success++ else failed++
+                    }
+                }
+            } catch (e: Exception) {
+                Log.e(TAG, "批量上传中断", e)
+            } finally {
+                // 断线时 onBleDisconnected 可能已经清掉了对话框，避免误关新任务的对话框
+                if (uploadDialog === dialog) {
+                    dialog.dismiss()
+                    uploadDialog = null
+                    uploadTitleView = null
+                    uploadDetailView = null
+                    uploadProgressBar = null
+                    uploading = false
+                }
+
+                if (!isFinishing && !isDestroyed) {
+                    if (connected) {
                         updateConnectionUI()
                         reloadFolder()
                     }
-                },
-                { err: Exception ->
-                    runOnUiThread {
-                        setLoading(false)
-                        Toast.makeText(this@MainActivity,
-                            getString(R.string.upload_err) + ": " + err.message, Toast.LENGTH_SHORT).show()
-                        updateConnectionUI()
+                    val summary = when {
+                        cancelled -> getString(R.string.upload_cancelled, success, failed)
+                        plan.skipped.isNotEmpty() ->
+                            getString(R.string.upload_done_skipped, success, failed, plan.skipped.size)
+                        else -> getString(R.string.upload_done, success, failed)
                     }
+                    Toast.makeText(this@MainActivity, summary, Toast.LENGTH_LONG).show()
+                }
+            }
+        }
+    }
+
+    private fun createUploadDialog(): AlertDialog {
+        val container = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(24), dp(16), dp(24), dp(4))
+        }
+        val titleView = TextView(this).apply {
+            textSize = 14f
+            setTextColor(getColor(R.color.text_primary))
+            setTypeface(null, Typeface.BOLD)
+        }
+        val detailView = TextView(this).apply {
+            textSize = 13f
+            setTextColor(getColor(R.color.text_secondary))
+            setPadding(0, dp(8), 0, dp(8))
+            maxLines = 1
+            ellipsize = TextUtils.TruncateAt.MIDDLE
+        }
+        val progressBar =
+            ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal).apply {
+                max = 100
+                progress = 0
+            }
+        container.addView(titleView)
+        container.addView(detailView)
+        container.addView(
+            progressBar,
+            LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            )
+        )
+        uploadTitleView = titleView
+        uploadDetailView = detailView
+        uploadProgressBar = progressBar
+
+        return AlertDialog.Builder(this)
+            .setTitle(R.string.upload_title)
+            .setView(container)
+            .setCancelable(false)
+            .setNegativeButton(R.string.btn_cancel_upload) { dialog, _ ->
+                uploadCancelled = true
+                (dialog as? AlertDialog)?.getButton(AlertDialog.BUTTON_NEGATIVE)?.let {
+                    it.isEnabled = false
+                }
+                uploadDetailView?.let { it.text = getString(R.string.upload_cancelling) }
+            }
+            .create()
+    }
+
+    private fun updateUploadUi(index: Int, total: Int, detail: String, percent: Int) {
+        if (total > 0) {
+            uploadTitleView?.let { view ->
+                view.text = getString(R.string.upload_progress_title, minOf(index + 1, total), total)
+            }
+        }
+        uploadDetailView?.let { it.text = detail }
+        uploadProgressBar?.let { it.progress = percent.coerceIn(0, 100) }
+    }
+
+    private suspend fun createFolderSuspend(path: String): Int =
+        suspendCancellableCoroutine { continuation ->
+            protocol.vfsCreateFolder(
+                path,
+                onComplete = { result ->
+                    if (continuation.isActive) continuation.resume(result.status)
+                },
+                onError = { error ->
+                    Log.w(TAG, "创建文件夹失败: $path (${error.message})")
+                    if (continuation.isActive) continuation.resume(-1)
                 }
             )
         }
+
+    private suspend fun writeFileSuspend(
+        path: String,
+        data: ByteArray,
+        onProgress: (Int) -> Unit
+    ): Boolean = suspendCancellableCoroutine { continuation ->
+        protocol.vfsHelperWriteFile(
+            path, data,
+            { written, total ->
+                val percent = if (total > 0) {
+                    ((written * 100) / total).toInt().coerceIn(0, 100)
+                } else {
+                    100
+                }
+                if (continuation.isActive) onProgress(percent)
+            },
+            {
+                if (continuation.isActive) continuation.resume(true)
+            },
+            { error ->
+                Log.e(TAG, "上传文件失败: $path (${error.message})")
+                if (continuation.isActive) continuation.resume(false)
+            }
+        )
     }
+
+    private fun readUriBytes(uri: Uri): ByteArray? = try {
+        contentResolver.openInputStream(uri)?.use { it.readBytes() }
+    } catch (e: Exception) {
+        Log.e(TAG, "读取文件失败: $uri", e)
+        null
+    }
+
+    private fun getFileSizeFromUri(uri: Uri): Long = try {
+        contentResolver.query(
+            uri,
+            arrayOf(android.provider.OpenableColumns.SIZE),
+            null, null, null
+        )?.use { cursor ->
+            if (cursor.moveToFirst()) {
+                val sizeIndex = cursor.getColumnIndex(android.provider.OpenableColumns.SIZE)
+                if (sizeIndex >= 0 && !cursor.isNull(sizeIndex)) cursor.getLong(sizeIndex) else 0L
+            } else {
+                0L
+            }
+        } ?: 0L
+    } catch (e: Exception) {
+        Log.w(TAG, "读取文件大小失败: $uri", e)
+        0L
+    }
+
+    private fun dp(value: Int): Int = (value * resources.displayMetrics.density).toInt()
 
     private fun saveFileToUri(uri: Uri, data: ByteArray) {
         try {

@@ -243,11 +243,31 @@ class BleProtocol {
         rxDataView = null
         rxChunkState = "NONE"
         currentResolve = null
+
+        // 记录断开时还挂着的操作，逐个用异常结束；
+        // 否则批量上传/下载会在断线后一直等待回调，界面永远卡在“上传中”。
+        val pendingReject = currentReject
         currentReject = null
+        val pendingOps = opQueue.toList()
         opQueue.clear()
         opOngoing = false
+        val pendingWrites = fileWriteQueue.toList()
         fileWriteQueue.clear()
         fileWriteOngoing = false
+
+        val disconnectError = Exception("蓝牙已断开")
+        pendingWrites.forEach { item ->
+            runCatching { item.errorCb(disconnectError) }
+                .onFailure { Log.e(TAG, "处理断线回调异常", it) }
+        }
+        pendingOps.forEach { item ->
+            runCatching { item.onError(disconnectError) }
+                .onFailure { Log.e(TAG, "处理断线回调异常", it) }
+        }
+        pendingReject?.let { reject ->
+            runCatching { reject(disconnectError) }
+                .onFailure { Log.e(TAG, "处理断线回调异常", it) }
+        }
     }
 
     // ============ 操作队列 ============

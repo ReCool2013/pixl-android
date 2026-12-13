@@ -63,6 +63,27 @@ class FileAdapter(
 
     fun getSelectedCount(): Int = selectedFiles.size
 
+    /** 可被选中的条目数量（磁盘不可选） */
+    fun getSelectableCount(): Int = files.count { !it.isDrive }
+
+    /** 全选当前目录下所有可选条目 */
+    fun selectAll() {
+        val selectable = files.filter { !it.isDrive }
+        if (selectable.isEmpty()) return
+        selectedFiles.clear()
+        selectable.forEach { selectedFiles.add(it.name) }
+        notifyDataSetChanged()
+        onSelectionChanged(selectedFiles.size)
+    }
+
+    /** 清空所有选择 */
+    fun clearSelection() {
+        if (selectedFiles.isEmpty()) return
+        selectedFiles.clear()
+        notifyDataSetChanged()
+        onSelectionChanged(0)
+    }
+
     fun toggleExpand(pos: Int) {
         val oldExpanded = expandedPos
         expandedPos = if (expandedPos == pos) -1 else pos
